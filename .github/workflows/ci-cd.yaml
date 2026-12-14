@@ -32,24 +32,17 @@ jobs:
 
       - name: Instrument folder
         run: |
-          echo "ls -la dist/"
-          ls -la dist/
-          echo "cat dist/client/.assetsignore"
-          cat dist/client/.assetsignore
+          echo "ls -la .cloudflare/output/v1/workers/default/"
+          ls -la .cloudflare/output/v1/workers/default/
+          echo "cat .cloudflare/output/v1/workers/default/assets/.assetsignore"
+          cat .cloudflare/output/v1/workers/default/assets/.assetsignore
 
-      - name: Upload dist
+      - name: Upload build output
         uses: actions/upload-artifact@v7
         with:
-          path: dist/
-          name: dist
-          include-hidden-files: true # needed to ensure .assestignore is sent
-
-      - name: Upload .wrangler
-        uses: actions/upload-artifact@v7
-        with:
-          path: .wrangler/
-          name: .wrangler
-          include-hidden-files: true
+          path: .cloudflare/output/
+          name: build-output
+          include-hidden-files: true # needed to ensure .assetsignore is sent
 
   # we deploy in a separate job to be certain that we're not accidentally
   # uploading source code
@@ -63,31 +56,26 @@ jobs:
     name: Publish to Cloudflare Pages
     needs: build
     steps:
-      - name: Download dist
+      - name: Download build output
         uses: actions/download-artifact@v8
         with:
-          name: dist
-          path: dist
-
-      - name: Download .wrangler
-        uses: actions/download-artifact@v8
-        with:
-          name: .wrangler
-          path: .wrangler
+          name: build-output
+          path: .cloudflare/output
 
       - name: Instrument folder
         run: |
           pwd
-          echo "ls -la"
-          ls -la
-          echo "ls -la dist/"
-          ls -la dist/
-          echo "cat dist/client/.assetsignore"
-          cat dist/client/.assetsignore
+          echo "ls -la .cloudflare/output/v1/workers/default/"
+          ls -la .cloudflare/output/v1/workers/default/
+          echo "cat .cloudflare/output/v1/workers/default/assets/.assetsignore"
+          cat .cloudflare/output/v1/workers/default/assets/.assetsignore
 
-      - name: Publish to Cloudflare Pages
-        uses: cloudflare/wrangler-action@v4
+      - uses: actions/setup-node@v7
         with:
-          wranglerVersion: 4.173.1
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          node-version: "26.15.0"
+
+      - name: Publish to Cloudflare Workers
+        run: npx --yes cf@1.1.0 deploy --prebuilt
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

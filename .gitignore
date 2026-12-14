@@ -24,3 +24,6 @@ pnpm-debug.log*
 .idea/
 
 .wrangler
+
+# Cloudflare build output, generated types and local state
+.cloudflare/
